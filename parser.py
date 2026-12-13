@@ -3,38 +3,49 @@ import re
 
 class SeatParser:
 
-    def parse(self, raw_data):
-        result = {}
+    def __init__(self, data):
+        self.data = data
 
-        if isinstance(raw_data, dict):
-            raw_data = raw_data.get("strData", "")
+    def parse(self):
+        rows = {}
 
-        if not raw_data:
-            return result
+        parts = self.data.split("||", 1)
 
-        for section in raw_data.split("||"):
-            if ":" not in section:
+        if len(parts) != 2:
+            return rows
+
+        seat_data = parts[1].rstrip("|")
+
+        for part in seat_data.split("|"):
+            fields = part.split(":")
+
+            if len(fields) < 4:
                 continue
 
-            row, seats_data = section.split(":", 1)
-            row = row.strip()
+            row = fields[1].strip()
 
-            if not row or not row.isalpha():
+            if len(row) != 1 or row not in "ABCDEFGHIJKLMN":
                 continue
 
-            result[row] = {}
+            seats = {}
 
-            for token in seats_data.split(":"):
-                match = re.search(r"([A-Z])([12]0)\d+\+(\d+)", token)
+            for token in fields[3:]:
+                match = re.fullmatch(
+                    r"[A-Z](10|20)\d+\+(\d+)",
+                    token.strip()
+                )
 
                 if not match:
                     continue
 
-                status = match.group(2)
-                seat_number = int(match.group(3))
+                status = match.group(1)
+                seat_number = int(match.group(2))
 
-                result[row][seat_number] = (
-                    "available" if status == "10" else "unavailable"
+                seats[seat_number] = (
+                    "available" if status == "10"
+                    else "unavailable"
                 )
 
-        return result
+            rows[row] = seats
+
+        return rows
