@@ -1,24 +1,24 @@
-import os
 import requests
 
 
 class Notifier:
 
-    def __init__(self):
-        self.token = os.environ["TELEGRAM_BOT_TOKEN"]
-        self.chat_id = os.environ["TELEGRAM_CHAT_ID"]
+    def __init__(self, config):
+        self.token = config.bot_token
+        self.chat_id = config.chat_id
 
     def send(self, message):
         url = f"https://api.telegram.org/bot{self.token}/sendMessage"
 
+        data = {
+            "chat_id": self.chat_id,
+            "text": message
+        }
+
         response = requests.post(
             url,
-            data={
-                "chat_id": self.chat_id,
-                "text": message
-            },
-            timeout=20
+            data=data,
+            timeout=10
         )
 
-        response.raise_for_status()
-        return response.json().get("ok", False)
+        return response.status_code == 200
